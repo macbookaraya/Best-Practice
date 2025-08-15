@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกและคำนวณคะแนนตามเกณฑ์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        /* Modal styles */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1000; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.5); /* Black w/ opacity */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 2% auto; /* 2% from the top and centered */
+            padding: 20px;
+            border: 1px solid #888;
+            width: 95%; /* Could be more or less, depending on screen size */
+            max-width: 1200px;
+            border-radius: 10px;
+            position: relative;
+        }
+        .close-button {
+            color: #aaa;
+            position: absolute;
+            top: 10px;
+            right: 25px;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        details > summary {
+            cursor: pointer;
+            list-style-type: '📂 ';
+        }
+        details[open] > summary {
+            list-style-type: '📁 ';
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-700">ระบบให้คะแนนนวัตกรรม (Best Practice)</h1>
+            <p class="text-gray-500 mt-2">สำหรับกรรมการ 3 ท่าน ตามเกณฑ์การประเมิน</p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8 max-w-4xl mx-auto">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-700">เพิ่มผู้เข้าแข่งขัน</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <input type="text" id="contestantName" class="sm:col-span-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="ชื่อ-สกุล ผู้เข้าแข่งขัน">
+                <input type="text" id="schoolName" class="sm:col-span-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="ชื่อโรงเรียน">
+                <button onclick="addContestant()" class="sm:col-span-1 bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300 shadow-sm">
+                    เพิ่มรายชื่อ
+                </button>
+            </div>
+        </div>
+
+        <!-- Contestants Table -->
+        <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md overflow-x-auto">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-700">รายชื่อผู้เข้าแข่งขัน</h2>
+            <table class="w-full border-collapse">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="p-3 text-center font-semibold text-sm">ลำดับ</th>
+                        <th class="p-3 text-left font-semibold text-sm">ชื่อ-สกุล</th>
+                        <th class="p-3 text-left font-semibold text-sm">โรงเรียน</th>
+                        <th class="p-3 text-center font-semibold text-sm">คะแนนเฉลี่ย</th>
+                        <th class="p-3 text-center font-semibold text-sm">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="contestantList">
+                    <!-- Contestant rows will be added here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Scoring Modal -->
+    <div id="scoringModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle" class="text-2xl font-bold mb-4 text-center">ให้คะแนน: </h2>
+            <div id="scoringFormContainer" class="max-h-[75vh] overflow-y-auto pr-4">
+                <!-- Scoring form will be generated here -->
+            </div>
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
+                <div>
+                    <h3 class="font-bold">กรรมการคนที่ 1</h3>
+                    <p id="judge1Total" class="text-2xl font-bold text-blue-600">0.00</p>
+                </div>
+                <div>
+                    <h3 class="font-bold">กรรมการคนที่ 2</h3>
+                    <p id="judge2Total" class="text-2xl font-bold text-blue-600">0.00</p>
+                </div>
+                <div>
+                    <h3 class="font-bold">กรรมการคนที่ 3</h3>
+                    <p id="judge3Total" class="text-2xl font-bold text-blue-600">0.00</p>
+                </div>
+                <div class="md:col-span-1 bg-green-100 p-2 rounded-lg">
+                    <h3 class="font-bold text-green-800">คะแนนเฉลี่ยรวม</h3>
+                    <p id="finalAverage" class="text-3xl font-bold text-green-600">0.00</p>
+                </div>
+            </div>
+            <div class="text-center mt-6">
+                <button onclick="saveScores()" class="bg-green-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-green-700 transition duration-300">
+                    บันทึกคะแนน
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA MODELS ---
+        let contestants = [];
+        let currentContestantId = null;
+
+        const initialContestants = [
+            { id: 1, name: 'นางกัลยาณี วอแพง', school: 'โรงเรียนชุมชนบ้านนาด้วง' },
+            { id: 2, name: 'นายจิรวัฒน์ พิลาสา', school: 'โรงเรียนบ้านนาซ่าว' },
+            { id: 3, name: 'นางรัตนา ขันทะคีรี', school: 'โรงเรียนบ้านท่าลี่' }
+        ];
+
+        const criteria = [
+            {
+                title: "1. ความสำคัญของผลงาน/นวัตกรรม (12 คะแนน)",
+                items: [
+                    { id: '1_1', title: "1.1 เหตุผล แรงบันดาลใจและปัญหา", weight: 2, maxScore: 6, levels: [
+                        { level: 3, desc: "ระบุเหตุผล แรงบันดาลใจและปัญหาหรือความต้องการที่จัดทำผลงาน/นวัตกรรมที่เกี่ยวข้องกับผลงาน มีหลักฐาน สามารถอ้างอิงนำมาใช้ในการออกแบบผลงาน" },
+                        { level: 2, desc: "ระบุเหตุผล แรงบันดาลใจและปัญหาหรือความต้องการที่จัดทำผลงาน/นวัตกรรมที่เกี่ยวข้องกับผลงาน มีหลักฐานอ้างอิงบางรายการ" },
+                        { level: 1, desc: "ระบุเหตุผล แรงบันดาลใจและปัญหาหรือความต้องการที่จัดทำผลงาน/นวัตกรรมที่เกี่ยวข้องกับผลงาน ไม่มีหลักฐานอ้างอิง" }
+                    ]},
+                    { id: '1_2', title: "1.2 แนวคิด ทฤษฎีหลักการสำคัญ", weight: 2, maxScore: 6, levels: [
+                        { level: 3, desc: "เสนอแนวคิด ทฤษฎีหรือหลักการสำคัญที่ใช้ในการแก้ปัญหาหรือการพัฒนา ถูกต้องตามหลักการในการออกแบบ Best Practice ซึ่งสัมพันธ์กับเหตุผล สอดคล้องกับความต้องการของกลุ่มเป้าหมายและสภาพการณ์ปัจจุบัน" },
+                        { level: 2, desc: "เสนอแนวคิด ทฤษฎีหรือหลักการสำคัญที่ใช้ในการแก้ปัญหาหรือการพัฒนาถูกต้องตามหลักการในการออกแบบ Best Practice ที่สัมพันธ์กับปัญหา และสอดคล้องกับความต้องการของกลุ่มเป้าหมายและสถานศึกษา" },
+                        { level: 1, desc: "เสนอแนวคิด ทฤษฎีหรือหลักการสำคัญที่ใช้ในการแก้ปัญหาหรือการพัฒนา ถูกต้องตามหลักการในการออกแบบ Best Practice ที่สัมพันธ์กับปัญหา และสอดคล้องกับความต้องการของกลุ่มเป้าหมาย" }
+                    ]}
+                ]
+            },
+            {
+                title: "2. วัตถุประสงค์และเป้าหมาย (6 คะแนน)",
+                items: [
+                    { id: '2_1', title: "2.1 วัตถุประสงค์ของผลงาน/นวัตกรรม", weight: 1, maxScore: 3, levels: [
+                        { level: 3, desc: "กำหนดวัตถุประสงค์ ชัดเจนและสอดคล้องกับความเป็นมา สภาพปัญหาและความต้องการในการพัฒนาผลงาน / นวัตกรรม" },
+                        { level: 2, desc: "กำหนดวัตถุประสงค์ ชัดเจน แต่ไม่สอดคล้องกับความเป็นมา สภาพปัญหา และความต้องการในการพัฒนาผลงาน / นวัตกรรม ในบางรายการ" },
+                        { level: 1, desc: "กำหนดวัตถุประสงค์ ไม่ชัดเจน และไม่สอดคล้องกับความเป็นมา สภาพปัญหาและความต้องการในการพัฒนาผลงาน / นวัตกรรม" }
+                    ]},
+                    { id: '2_2', title: "2.2 เป้าหมายและกลุ่มเป้าหมาย", weight: 1, maxScore: 3, levels: [
+                        { level: 3, desc: "กำหนดเป้าหมายระบุจำนวนผลงาน / นวัตกรรม หรือ ระบุกลุ่มเป้าหมายที่ใช้ผลงาน / นวัตกรรม ได้ชัดเจน ครอบคลุม" },
+                        { level: 2, desc: "กำหนดเป้าหมายระบุจำนวนผลงาน / นวัตกรรม หรือ ระบุกลุ่มเป้าหมายที่ใช้ผลงาน / นวัตกรรม ได้ชัดเจน แต่ไม่ครอบคลุม" },
+                        { level: 1, desc: "กำหนดเป้าหมายระบุจำนวนผลงาน / นวัตกรรม หรือ ระบุกลุ่มเป้าหมายที่ใช้ผลงาน / นวัตกรรม ไม่ชัดเจนและไม่ครอบคลุม" }
+                    ]}
+                ]
+            },
+             {
+                title: "3. กระบวนการผลิตผลงานหรือขั้นตอนการดำเนินงาน (30 คะแนน)",
+                items: [
+                    { id: '3_1', title: "3.1 การออกแบบผลงาน/นวัตกรรม", weight: 3, maxScore: 9, levels: [
+                        { level: 3, desc: "ออกแบบผลงานนวัตกรรมในรูปแบบ ที่ถูกต้องตามหลักวิชาการ สอดคล้องกับจุดประสงค์และเป้าหมาย มีความสอดคล้องเชื่อมโยงกันตั้งแต่เริ่มต้นจนสิ้นสุดกระบวนการ สามารถนำไปอ้างอิงเป็นแบบอย่างได้" },
+                        { level: 2, desc: "ออกแบบผลงานนวัตกรรมในรูปแบบ ที่ถูกต้องตามหลักวิชาการ สอดคล้องกับจุดประสงค์และเป้าหมาย ไม่สอดคล้องเชื่อมโยงกันตั้งแต่เริ่มต้นจนสิ้นสุดกระบวนการ" },
+                        { level: 1, desc: "ออกแบบผลงานนวัตกรรมในรูปแบบ ไม่ถูกต้องตามหลักวิชาการ ไม่สอดคล้องกับจุดประสงค์และเป้าหมาย ไม่สอดคล้องเชื่อมโยงกันตั้งแต่เริ่มต้นจนสิ้นสุดกระบวนการ" }
+                    ]},
+                    { id: '3_2', title: "3.2 การดำเนินงานตามกิจกรรม", weight: 4, maxScore: 12, levels: [
+                         { level: 3, desc: "ดำเนินการตามกิจกรรมที่ออกแบบไว้ครบทุกขั้นตอน ระบุรายละเอียดของกิจกรรมแต่ละขั้นตอนอย่างชัดเจน มีการปรับปรุงและพัฒนาอย่างต่อเนื่อง" },
+                         { level: 2, desc: "ดำเนินการตามกิจกรรมที่ออกแบบไว้ครบทุกขั้นตอน ระบุรายละเอียดของกิจกรรมแต่ละขั้นตอนอย่างชัดเจน แต่ขาดกระบวนการปรับปรุงและพัฒนาอย่างต่อเนื่อง" },
+                         { level: 1, desc: "ดำเนินการตามกิจกรรมที่ออกแบบไว้ไม่ครบทุกขั้นตอน ไม่ระบุรายละเอียดของกิจกรรมแต่ละขั้นตอน ขาดกระบวนการปรับปรุงและพัฒนาอย่างต่อเนื่อง" }
+                    ]},
+                    { id: '3_3', title: "3.3 ประสิทธิภาพของการดำเนินงาน", weight: 2, maxScore: 6, levels: [
+                         { level: 3, desc: "มีผลการปฏิบัติงานปรากฏชัดเจนในแต่ละขั้นตอน สามารถนำไปปฏิบัติได้จริง มีวิธีการหรือองค์ความรู้ใหม่ที่สอดคล้องกับสถานการณ์ปัจจุบัน ส่งผลต่อเป้าหมายและการพัฒนาอย่างมีคุณภาพ" },
+                         { level: 2, desc: "มีผลการปฏิบัติงานปรากฏชัดเจนในแต่ละขั้นตอน สามารถนำไปปฏิบัติได้จริง ส่งผลต่อเป้าหมายและการพัฒนาอย่างมีคุณภาพ" },
+                         { level: 1, desc: "มีผลการปฏิบัติงานปรากฏไม่ชัดเจนในแต่ละขั้นตอนและไม่สามารถนำไปปฏิบัติได้จริง" }
+                    ]},
+                    { id: '3_4', title: "3.4 การใช้ทรัพยากรและงบประมาณ", weight: 1, maxScore: 3, levels: [
+                         { level: 3, desc: "มีการใช้ทรัพยากรและใช้งบประมาณที่มีอยู่อย่างประหยัด คุ้มค่า โปร่งใส ตรวจสอบได้ มีการประยุกต์ใช้ทรัพยากรและใช้งบประมาณ สอดคล้องกับบริบทของโรงเรียนหรือหน่วยงาน ภายใต้การมีส่วนร่วมจากหลายภาคส่วน" },
+                         { level: 2, desc: "มีการใช้ทรัพยากรและใช้งบประมาณที่มีอยู่อย่างประหยัด คุ้มค่า โปร่งใส ตรวจสอบได้ สอดคล้องกับบริบทของโรงเรียนหรือหน่วยงาน ภายใต้การมีส่วนร่วมจากหลายภาคส่วน" },
+                         { level: 1, desc: "มีการใช้ทรัพยากรและใช้งบประมาณที่มีอยู่อย่างประหยัด คุ้มค่า โปร่งใส ตรวจสอบได้" }
+                    ]}
+                ]
+            },
+            {
+                title: "4. ผลการดำเนินการ/ผลสัมฤทธิ์/ประโยชน์ที่ได้รับ (21 คะแนน)",
+                items: [
+                    { id: '4_1', title: "4.1 ผลที่เกิดตามวัตถุประสงค์", weight: 3, maxScore: 9, levels: [
+                        { level: 3, desc: "ผลการดำเนินการเป็นไปตามวัตถุประสงค์ทุกข้อ โดยมีหลักฐานและข้อมูลประกอบชัดเจน" },
+                        { level: 2, desc: "ผลการดำเนินการเป็นไปตามวัตถุประสงค์บางข้อ มีหลักฐานและข้อมูลประกอบไม่ชัดเจน" },
+                        { level: 1, desc: "ผลการดำเนินการไม่เป็นไปตามวัตถุประสงค์ ขาดหลักฐานและข้อมูลประกอบ" }
+                    ]},
+                    { id: '4_2', title: "4.2 ผลสัมฤทธิ์ของงาน", weight: 2, maxScore: 6, levels: [
+                        { level: 3, desc: "แก้ปัญหาและพัฒนาผู้เรียน หรือพัฒนาคุณภาพการศึกษา ได้ตรงตามวัตถุประสงค์และเป้าหมายอย่างครบถ้วน สอดคล้องกับกิจกรรมที่นำเสนอ โดยมีข้อมูลและหลักฐานที่แสดงให้เห็นถึงการเปลี่ยนแปลงในทางที่ดีขึ้น" },
+                        { level: 2, desc: "แก้ปัญหาและพัฒนาผู้เรียน หรือพัฒนาคุณภาพการศึกษา ได้ตรงตามจุดประสงค์และเป้าหมายอย่างครบถ้วน สอดคล้องกับคุณลักษณะกิจกรรมที่นำเสนอ แต่ยังขาดข้อมูลและหลักฐานบางส่วนที่แสดงให้เห็นถึงการเปลี่ยนแปลงในทางที่ดีขึ้น" },
+                        { level: 1, desc: "แก้ปัญหาและพัฒนาผู้เรียน หรือพัฒนาคุณภาพการศึกษา ไม่ตรงตามวัตถุประสงค์และเป้าหมาย ไม่สอดคล้องกับคุณลักษณะ กิจกรรมที่นำเสนอ" }
+                    ]},
+                    { id: '4_3', title: "4.3 ประโยชน์ที่ได้รับ", weight: 2, maxScore: 6, levels: [
+                        { level: 3, desc: "กระบวนการพัฒนาผลงาน/นวัตกรรมก่อให้เกิดประสบการณ์ การเรียนรู้ร่วมกันทั้งในและนอกองค์กร" },
+                        { level: 2, desc: "กระบวนการพัฒนาผลงาน/นวัตกรรมก่อให้เกิดประสบการณ์ การเรียนรู้ร่วมกันในองค์กร" },
+                        { level: 1, desc: "กระบวนการพัฒนาผลงาน/นวัตกรรมก่อให้เกิดประสบการณ์ การเรียนรู้ร่วมกันเฉพาะกลุ่ม/บุคคล" }
+                    ]}
+                ]
+            },
+            {
+                title: "5. ปัจจัยความสำเร็จ (6 คะแนน)",
+                items: [
+                    { id: '5_1', title: "5.1 ระบุปัจจัย/วิธีการที่ช่วยให้งานประสบผลสำเร็จ", weight: 2, maxScore: 6, levels: [
+                        { level: 3, desc: "ระบุปัจจัย (หน่วยงาน/องค์กร/บุคคล ฯลฯ) ที่เข้ามามีส่วนร่วมในการดำเนินกิจกรรม หรือวิธีการที่ช่วยให้ผลงาน/นวัตกรรมประสบผลสำเร็จตามจุดประสงค์และเป้าหมาย โดยปัจจัยความสำเร็จที่นำเสนอต้องเกี่ยวข้อง/สอดคล้องกับผลงานที่นำเสนอ และปรากฏร่องรอยหลักฐานชัดเจน" },
+                        { level: 2, desc: "ระบุปัจจัย (หน่วยงาน/องค์กร/บุคคล ฯลฯ) ที่เข้ามามีส่วนร่วมในการดำเนินกิจกรรม หรือวิธีการที่ช่วยให้ผลงาน/นวัตกรรมประสบผลสำเร็จตามจุดประสงค์และเป้าหมาย โดยปัจจัยความสำเร็จที่นำเสนอต้องเกี่ยวข้อง/สอดคล้องกับผลงานที่นำเสนอ และปรากฏร่องรอยหลักฐานเพียงบางส่วน" },
+                        { level: 1, desc: "ระบุปัจจัย (หน่วยงาน/องค์กร/บุคคล ฯลฯ) ที่เข้ามามีส่วนร่วมในการดำเนินกิจกรรม หรือวิธีการที่ช่วยให้ผลงาน/นวัตกรรมประสบผลสำเร็จตามจุดประสงค์และเป้าหมาย โดยปัจจัยความสำเร็จที่นำเสนอต้องเกี่ยวข้อง/สอดคล้องกับผลงานที่นำเสนอ แต่ไม่ปรากฏร่องรอยหลักฐาน" }
+                    ]}
+                ]
+            },
+            {
+                title: "6. บทเรียนที่ได้รับ (Lesson Learned) (6 คะแนน)",
+                items: [
+                    { id: '6_1', title: "6.1 ระบุหลักการ/สิ่งที่ได้เรียนรู้", weight: 2, maxScore: 6, levels: [
+                        { level: 3, desc: "มีข้อมูลที่ได้รับจากการนำผลงาน/นวัตกรรมไปใช้ และมีข้อสรุปที่เป็นหลักการ สอดคล้องกับผลงานที่นำเสนอ มีการเสนอข้อสังเกตหรือข้อควรระวังในการนำผลงานไปประยุกต์ใช้ รวมทั้งแนวทางการพัฒนาเพิ่มเติม ให้ประสบความสำเร็จมากยิ่งขึ้น" },
+                        { level: 2, desc: "มีข้อมูลที่ได้รับจากการนำผลงาน/นวัตกรรมไปใช้ หรือมีข้อสรุปที่เป็นหลักการ สอดคล้องกับผลงานที่นำเสนอ มีการเสนอข้อสังเกตหรือข้อควรระวังในการนำผลงานไปประยุกต์ใช้" },
+                        { level: 1, desc: "มีข้อมูลที่ได้รับจากการนำผลงาน/นวัตกรรมไปใช้ หรือมีข้อสรุปที่เป็นหลักการ ข้อมูลหรือข้อสรุปไม่สอดคล้องกับผลงานที่นำเสนอ" }
+                    ]}
+                ]
+            },
+            {
+                title: "7. การเผยแพร่/การได้รับการยอมรับ/รางวัลที่ได้รับ (6 คะแนน)",
+                items: [
+                    { id: '7_1', title: "7.1 การเผยแพร่", weight: 1, maxScore: 3, levels: [
+                        { level: 3, desc: "มีร่องรอยหลักฐานการเผยแพร่ผลงาน/นวัตกรรม ทั้งในและนอกองค์กร" },
+                        { level: 2, desc: "มีร่องรอยหลักฐานการเผยแพร่ผลงาน/นวัตกรรม ภายในองค์กร" },
+                        { level: 1, desc: "มีร่องรอยหลักฐานการเผยแพร่ผลงาน/นวัตกรรม เฉพาะกลุ่ม" }
+                    ]},
+                    { id: '7_2', title: "7.2 การได้รับการยอมรับ/รางวัลที่ได้รับ", weight: 1, maxScore: 3, levels: [
+                        { level: 3, desc: "ผลงานได้รับการยอมรับ/ได้รับรางวัลในระดับภูมิภาค หรือระดับประเทศ" },
+                        { level: 2, desc: "ผลงานได้รับการยอมรับ/ได้รับรางวัลในระดับจังหวัด หรือระดับเขตพื้นที่การศึกษา" },
+                        { level: 1, desc: "ผลงานได้รับการยอมรับ/ได้รับรางวัลในระดับกลุ่มโรงเรียน หรือระดับโรงเรียน" }
+                    ]}
+                ]
+            },
+            {
+                title: "8. ข้อเสนอแนะ (3 คะแนน)",
+                items: [
+                    { id: '8_1', title: "8.1 ข้อเสนอแนะในการนำผลงานไปใช้", weight: 1, maxScore: 3, levels: [
+                        { level: 3, desc: "ระบุข้อเสนอแนะ แนวทางและวิธีการในการนำผลงาน/นวัตกรรม ไปใช้" },
+                        { level: 2, desc: "ระบุข้อเสนอแนะ แนวทางในการนำผลงาน/นวัตกรรม ไปใช้" },
+                        { level: 1, desc: "ระบุข้อเสนอแนะ ในการนำผลงาน/นวัตกรรม ไปใช้" }
+                    ]}
+                ]
+            }
+        ];
+
+        // --- UI RENDERING FUNCTIONS ---
+        
+        function renderContestantList() {
+            const tableBody = document.getElementById('contestantList');
+            tableBody.innerHTML = '';
+            contestants.forEach((c, index) => {
+                const row = `
+                    <tr class="border-b">
+                        <td class="p-3 text-center">${index + 1}</td>
+                        <td class="p-3 text-left font-semibold">${c.name}</td>
+                        <td class="p-3 text-left">${c.school}</td>
+                        <td class="p-3 text-center font-bold text-lg ${getScoreColor(c.averageScore)}">${c.averageScore.toFixed(2)}</td>
+                        <td class="p-3 text-center">
+                            <button onclick="openModal(${c.id})" class="bg-yellow-500 text-white px-3 py-1 rounded-lg text-sm hover:bg-yellow-600">ให้คะแนน</button>
+                            <button onclick="deleteContestant(${c.id})" class="bg-red-500 text-white px-3 py-1 rounded-lg text-sm hover:bg-red-600 ml-2">ลบ</button>
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        function generateScoringForm(contestant) {
+            const container = document.getElementById('scoringFormContainer');
+            container.innerHTML = '';
+
+            criteria.forEach(section => {
+                const details = document.createElement('details');
+                details.className = 'mb-4 border rounded-lg';
+                details.open = true;
+
+                const summary = document.createElement('summary');
+                summary.className = 'p-4 bg-gray-100 font-bold text-lg rounded-t-lg';
+                summary.textContent = section.title;
+                details.appendChild(summary);
+
+                const table = document.createElement('table');
+                table.className = 'w-full border-collapse';
+                
+                const thead = `
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="p-2 border text-left w-2/5">หัวข้อย่อยและเกณฑ์การพิจารณา</th>
+                            <th class="p-2 border text-center">กรรมการ 1</th>
+                            <th class="p-2 border text-center">กรรมการ 2</th>
+                            <th class="p-2 border text-center">กรรมการ 3</th>
+                        </tr>
+                    </thead>
+                `;
+                table.innerHTML = thead;
+
+                const tbody = document.createElement('tbody');
+                section.items.forEach(item => {
+                    const itemRow = document.createElement('tr');
+                    itemRow.innerHTML = `<td class="p-2 border align-top font-semibold bg-gray-50" colspan="4">${item.title} (น้ำหนัก ${item.weight}, คะแนนเต็ม ${item.maxScore})</td>`;
+                    tbody.appendChild(itemRow);
+
+                    item.levels.forEach(level => {
+                        const levelRow = document.createElement('tr');
+                        let judgesCells = '';
+                        for (let i = 1; i <= 3; i++) {
+                            const isChecked = contestant.scores[item.id] && contestant.scores[item.id][`judge${i}`] === level.level;
+                            judgesCells += `
+                                <td class="p-2 border text-center align-middle">
+                                    <input type="radio" name="judge${i}_${item.id}" value="${level.level}" 
+                                           data-item-id="${item.id}" data-judge-id="${i}" data-weight="${item.weight}" 
+                                           onchange="calculateAllScores()" ${isChecked ? 'checked' : ''} class="w-5 h-5">
+                                </td>
+                            `;
+                        }
+                        levelRow.innerHTML = `
+                            <td class="p-2 border text-sm pl-6"><span class="font-bold">[ระดับ ${level.level}]</span> ${level.desc}</td>
+                            ${judgesCells}
+                        `;
+                        tbody.appendChild(levelRow);
+                    });
+                });
+                table.appendChild(tbody);
+                details.appendChild(table);
+                container.appendChild(details);
+            });
+        }
+
+        // --- EVENT HANDLERS & LOGIC ---
+
+        function addContestant() {
+            const nameInput = document.getElementById('contestantName');
+            const schoolInput = document.getElementById('schoolName');
+            const name = nameInput.value.trim();
+            const school = schoolInput.value.trim();
+
+            if (!name || !school) {
+                alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+                return;
+            }
+
+            const newContestant = {
+                id: Date.now(),
+                name: name,
+                school: school,
+                scores: {}, // { '1_1': { judge1: 3, judge2: 2, ... }, ... }
+                totalScores: { judge1: 0, judge2: 0, judge3: 0 },
+                averageScore: 0
+            };
+
+            contestants.push(newContestant);
+            nameInput.value = '';
+            schoolInput.value = '';
+            renderContestantList();
+        }
+
+        function deleteContestant(id) {
+            if (confirm('คุณต้องการลบผู้เข้าแข่งขันคนนี้ใช่หรือไม่?')) {
+                contestants = contestants.filter(c => c.id !== id);
+                renderContestantList();
+            }
+        }
+
+        function openModal(id) {
+            currentContestantId = id;
+            const contestant = contestants.find(c => c.id === id);
+            if (!contestant) return;
+
+            document.getElementById('modalTitle').textContent = `ให้คะแนน: ${contestant.name} (${contestant.school})`;
+            generateScoringForm(contestant);
+            calculateAllScores(); // Calculate scores on open
+            document.getElementById('scoringModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('scoringModal').style.display = 'none';
+            currentContestantId = null;
+        }
+
+        function saveScores() {
+            if (currentContestantId === null) return;
+            const contestant = contestants.find(c => c.id === currentContestantId);
+            if (!contestant) return;
+
+            const totals = Object.values(contestant.totalScores);
+            const totalSum = totals.reduce((a, b) => a + b, 0);
+            contestant.averageScore = totalSum > 0 ? totalSum / 3 : 0;
+
+            renderContestantList();
+            closeModal();
+        }
+
+        function calculateAllScores() {
+            if (currentContestantId === null) return;
+            const contestant = contestants.find(c => c.id === currentContestantId);
+            if (!contestant) return;
+
+            let judgeTotals = { 1: 0, 2: 0, 3: 0 };
+            contestant.scores = {};
+
+            const inputs = document.querySelectorAll('#scoringFormContainer input[type="radio"]:checked');
+            inputs.forEach(input => {
+                const itemId = input.dataset.itemId;
+                const judgeId = parseInt(input.dataset.judgeId);
+                const weight = parseFloat(input.dataset.weight);
+                const level = parseInt(input.value);
+                
+                const score = level * weight;
+                judgeTotals[judgeId] += score;
+
+                if (!contestant.scores[itemId]) {
+                    contestant.scores[itemId] = {};
+                }
+                contestant.scores[itemId][`judge${judgeId}`] = level;
+            });
+
+            document.getElementById('judge1Total').textContent = judgeTotals[1].toFixed(2);
+            document.getElementById('judge2Total').textContent = judgeTotals[2].toFixed(2);
+            document.getElementById('judge3Total').textContent = judgeTotals[3].toFixed(2);
+
+            contestant.totalScores = {
+                judge1: judgeTotals[1],
+                judge2: judgeTotals[2],
+                judge3: judgeTotals[3]
+            };
+
+            const finalTotal = judgeTotals[1] + judgeTotals[2] + judgeTotals[3];
+            const finalAverage = finalTotal > 0 ? finalTotal / 3 : 0;
+            document.getElementById('finalAverage').textContent = finalAverage.toFixed(2);
+        }
+
+        function getScoreColor(score) {
+            if (score >= 91) return 'text-green-600';
+            if (score >= 81) return 'text-blue-600';
+            if (score >= 71) return 'text-yellow-600';
+            if (score >= 61) return 'text-orange-500';
+            return 'text-red-500';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('scoringModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+        
+        // Initial load
+        window.onload = () => {
+             // Populate the main contestants array from the initial data
+            contestants = initialContestants.map(c => ({
+                ...c,
+                scores: {},
+                totalScores: { judge1: 0, judge2: 0, judge3: 0 },
+                averageScore: 0
+            }));
+             renderContestantList();
+        };
+
+    </script>
+</body>
+</html>
